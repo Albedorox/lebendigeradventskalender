@@ -38,14 +38,14 @@ Ist `SHEET_CSV_URL` leer oder die Tabelle nicht erreichbar, nutzt die Seite die 
 Die veröffentlichte Google-Tabelle ist für jeden lesbar. Damit Adressen nicht offen im Internet stehen, kann die Seite ihre Daten stattdessen über ein kleines **Google Apps Script** holen:
 
 - Ohne Passwort zeigt die Seite Gastgeber, **Ortsteil** und Notiz.
-- Mit dem Gemeinde-Passwort (z. B. aus Gemeindebrief oder Flyer) erscheint zusätzlich die genaue **Adresse** mit „Weg anzeigen“. Das Passwort merkt sich der Browser.
+- Mit dem Gemeinde-Passwort (z. B. aus Gemeindebrief oder Flyer) erscheint zusätzlich die genaue **Adresse** mit „Weg anzeigen“. Der Browser merkt sich danach einen Zugangsschlüssel (nicht das Passwort selbst).
 - Die Tabelle selbst ist dann **nicht** mehr veröffentlicht. Das Script prüft das Passwort auf Googles Servern, die Adressen kommen nie ohne Passwort zur Seite.
 
 ### Einmalig einrichten (ca. 10 Minuten, am besten am Computer)
 
 1. **Tabelle vorbereiten:** Im ersten Tabellenblatt die Spalten `Tag`, `Gastgeber`, `Ortsteil`, `Adresse`, `Notiz` anlegen (siehe `vorlage.csv`). `Ortsteil` ist das, was alle sehen, z. B. „Fischbach, Nähe Kirche“.
 2. **Script einfügen:** In der Tabelle Erweiterungen → Apps Script. Den Inhalt von `apps-script/Code.gs` aus diesem Repo hineinkopieren (vorhandenen Code ersetzen) und speichern.
-3. **Passwort festlegen:** Links auf das Zahnrad (Projekteinstellungen) → ganz unten „Script-Eigenschaft hinzufügen“: Name `PASSWORT`, Wert z. B. `Adventsstern`. Groß-/Kleinschreibung spielt keine Rolle.
+3. **Passwort festlegen:** Links auf das Zahnrad (Projekteinstellungen) → ganz unten „Script-Eigenschaft hinzufügen“: Name `PASSWORT`, als Wert ein eigenes Passwort. Am besten zwei oder drei Wörter, die nicht zusammengehören, und kein Beispiel aus einer Anleitung. Groß-/Kleinschreibung spielt keine Rolle. Die Eigenschaft `SCHLUESSEL` legt das Script beim ersten Aufruf selbst an; bitte nicht löschen oder weitergeben.
 4. **Veröffentlichen:** Oben rechts Bereitstellen → Neue Bereitstellung → Typ „Web-App“. Ausführen als: **Ich**. Zugriff: **Jeder**. Bereitstellen, Zugriff erlauben und die angezeigte **Web-App-URL** kopieren (endet auf `/exec`).
 5. **Seite umstellen:** Die URL in `index.html` bei `DATA_API_URL = "..."` eintragen (oder an Claude schicken).
 6. **Alte Veröffentlichung beenden:** In der Tabelle Datei → Freigeben → Im Web veröffentlichen → **Veröffentlichung beenden**. Erst jetzt sind die Adressen wirklich nicht mehr öffentlich.
@@ -54,7 +54,11 @@ Die veröffentlichte Google-Tabelle ist für jeden lesbar. Damit Adressen nicht 
 
 Hinweise:
 - Ein Passwort, das auf einem Flyer steht, schützt vor Suchmaschinen und Fremden, nicht vor jedem Gemeindemitglied. Das ist so gewollt.
-- Nach 10 falschen Versuchen innerhalb von 10 Minuten nimmt das Script 10 Minuten lang keine Passwörter an (auch nicht das richtige). Die Seite zeigt dann „Zu viele Versuche“. So kann niemand einfach durchprobieren.
+- Nach 10 falschen Versuchen innerhalb von 10 Minuten nimmt das Script 10 Minuten lang keine Passwörter an (auch nicht das richtige). Die Seite zeigt dann „Zu viele Versuche“. Passwörter werden immer nur einzeln nacheinander geprüft, so kann niemand mit vielen gleichzeitigen Anfragen durchprobieren.
+- Wer schon einmal freigeschaltet hat, ist von dieser Sperre nicht betroffen: Der Browser schickt seinen Zugangsschlüssel statt des Passworts.
+- Wird das Passwort geändert, werden alle gemerkten Zugänge ungültig, und alle müssen das neue Passwort einmal eingeben.
+- Alte Bereitstellungen, die nicht mehr gebraucht werden, unter Bereitstellen → Bereitstellungen verwalten **archivieren**. Sonst bleiben sie als zweiter Zugang erreichbar.
+- Die Seite enthält eine Content-Security-Policy (Meta-Tag oben in `index.html`). Kommt eine neue Datenquelle dazu, muss ihre Adresse dort bei `connect-src` ergänzt werden, sonst blockiert der Browser sie.
 - Auch Namen sind personenbezogene Daten. Am besten holt man von allen Gastgebern eine kurze Einwilligung ein, was online stehen darf.
 - Den Hinweistext, wo man das Passwort bekommt, ändert man in `index.html` bei `PASSWORD_HINT`.
 

@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Sicherheitsregeln für den Browser: Skripte, Schriften und Bilder nur von dieser Seite,
+         Daten nur vom Apps Script (Adressen) und von Open-Meteo (Wetter).
+         Wer eine neue Datenquelle einbaut, muss sie hier bei connect-src ergänzen. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Lebendiger Adventskalender – Ev. Kirchengemeinde Seeregion Friedrichshafen</title>
     <meta name="description" content="Lebendiger Adventskalender der Evangelischen Kirchengemeinde Seeregion Friedrichshafen: jeden Abend vom 1. bis 23. Dezember um 18:00 Uhr vor einem anderen Fenster.">
     <meta name="theme-color" content="#18223a">
@@ -794,7 +799,7 @@
         <footer>
             <div>
                 <div>© 2026 Evangelische Kirchengemeinde Seeregion Friedrichshafen</div>
-                <div class="version">Version 1.11.1 · Stand 23.11.2026</div>
+                <div class="version">Version 1.12.0 · Stand 29.11.2026</div>
             </div>
             <nav aria-label="Rechtliches">
                 <a href="https://www.evkirche-seeregion-fn.de/meta/impressum" target="_blank" rel="noopener">Impressum</a>
@@ -850,7 +855,8 @@
         // Hinweis, wo man die Adresse bekommt, falls jemand das Passwort nicht kennt.
         const PASSWORD_HINT = "Das Passwort steht im Gemeindebrief und auf dem Flyer. Du bekommst es auch bei Pfarrerin Sylvia Nölke.";
 
-        const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQm6ZW0xQGvLO7bE6JX-SVmXdaHR73-Y0hBOtHyhkhSwsK8gMGgBnzGNqj3XTqCWF1nFnd9MHFUQDan/pub?output=csv";
+        // Leer, weil die Daten über DATA_API_URL kommen. Die Tabelle ist nicht mehr im Web veröffentlicht.
+        const SHEET_CSV_URL = "";
 
         const WEEKDAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
@@ -957,15 +963,29 @@
         }
 
         // ----- Geschützte Datenquelle -----
+        // Gemerkt wird ein Zugangsschlüssel vom Script, nicht das Passwort selbst.
+        // PW_KEY gibt es nur noch für Browser, die sich früher das Passwort gemerkt haben.
+        const TOKEN_KEY = "adventskalender-zugang";
         const PW_KEY = "adventskalender-pw";
         let unlocked = false;
 
-        function storedPassword() {
-            try { return localStorage.getItem(PW_KEY) || ""; } catch (e) { return ""; }
+        function stored(key) {
+            try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
         }
 
-        function rememberPassword(pw) {
-            try { pw ? localStorage.setItem(PW_KEY, pw) : localStorage.removeItem(PW_KEY); } catch (e) {}
+        function remember(key, value) {
+            try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch (e) {}
+        }
+
+        // Nach dem Freischalten: Schlüssel merken und altes Passwort löschen.
+        // Liefert das Script (noch) keinen Schlüssel, bleibt es beim Passwort.
+        function rememberAccess(r, pw) {
+            if (r.token) {
+                remember(TOKEN_KEY, r.token);
+                remember(PW_KEY, "");
+            } else if (pw) {
+                remember(PW_KEY, pw);
+            }
         }
 
         function apiToCalendar(days) {
@@ -995,21 +1015,35 @@
                 byDay.get(i + 1) || { day: i + 1, booked: false, host: "", address: "", area: "" });
         }
 
-        // Liefert { data, unlocked, wrongPassword, locked }
-        async function fetchApi(pw) {
-            const url = DATA_API_URL + (pw ? (DATA_API_URL.includes("?") ? "&" : "?") + "pw=" + encodeURIComponent(pw) : "");
+        // Liefert { data, unlocked, wrongPassword, locked, busy, token, tokenInvalid }
+        async function fetchApi({ pw, token } = {}) {
+            const params = [];
+            if (token) params.push("t=" + encodeURIComponent(token));
+            if (pw) params.push("pw=" + encodeURIComponent(pw));
+            const url = DATA_API_URL + (params.length ? (DATA_API_URL.includes("?") ? "&" : "?") + params.join("&") : "");
             const res = await fetch(url, { cache: "no-store" });
             if (!res.ok) throw new Error("HTTP " + res.status);
             const json = await res.json();
-            return { data: apiToCalendar(json.days), unlocked: !!json.unlocked, wrongPassword: !!json.wrongPassword, locked: !!json.locked };
+            return {
+                data: apiToCalendar(json.days),
+                unlocked: !!json.unlocked,
+                wrongPassword: !!json.wrongPassword,
+                locked: !!json.locked,
+                busy: !!json.busy,
+                token: typeof json.token === "string" ? json.token : "",
+                tokenInvalid: !!json.tokenInvalid
+            };
         }
 
         async function loadData() {
             if (DATA_API_URL) {
                 try {
-                    const pw = storedPassword();
-                    const r = await fetchApi(pw);
-                    if (pw && r.wrongPassword) rememberPassword("");
+                    const token = stored(TOKEN_KEY);
+                    const pw = token ? "" : stored(PW_KEY);
+                    const r = await fetchApi({ pw, token });
+                    if (token && r.tokenInvalid) remember(TOKEN_KEY, "");
+                    if (pw && r.wrongPassword) remember(PW_KEY, "");
+                    if (r.unlocked) rememberAccess(r, pw);
                     unlocked = r.unlocked;
                     return r.data;
                 } catch (err) {
@@ -1512,11 +1546,14 @@
             btn.disabled = true;
             msg.textContent = "Einen Moment …";
             try {
-                const r = await fetchApi(pw);
+                const r = await fetchApi({ pw });
                 if (r.unlocked) {
                     unlocked = true;
-                    rememberPassword(pw);
+                    rememberAccess(r, pw);
                     render(r.data);
+                } else if (r.busy) {
+                    msg.textContent = "Gerade ist viel los. Bitte versuch es gleich noch einmal.";
+                    btn.disabled = false;
                 } else if (r.locked) {
                     msg.textContent = "Zu viele Versuche. Bitte in 10 Minuten noch einmal probieren.";
                     btn.disabled = false;
