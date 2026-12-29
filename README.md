@@ -62,11 +62,21 @@ Hinweise:
 - Auch Namen sind personenbezogene Daten. Am besten holt man von allen Gastgebern eine kurze Einwilligung ein, was online stehen darf.
 - Den Hinweistext, wo man das Passwort bekommt, ändert man in `index.html` bei `PASSWORD_HINT`.
 
+## Neues Jahr vorbereiten
+
+Nach dem Advent wird die Seite auf das nächste Jahr umgestellt:
+
+1. In `index.html` die Zahl bei `EVENT_YEAR` erhöhen, außerdem `og:title` oben im Kopf und Version/Stand im Footer. Wochentage, Kalender-Einträge und Wetter rechnen sich aus `EVENT_YEAR` selbst aus.
+2. **In der Tabelle das alte Jahr sichern und leeren:** Das Script liest immer das **erste** Tabellenblatt. Am einfachsten das bisherige Blatt umbenennen (z. B. „2026“), ein neues leeres Blatt mit den Spalten aus `vorlage.csv` anlegen und es ganz nach links ziehen. Das alte Blatt bleibt als Archiv in der Tabelle und ist nicht öffentlich. Eine neue Bereitstellung des Scripts ist dafür nicht nötig.
+3. Erst danach die Änderung an `index.html` veröffentlichen, sonst stehen kurz die Gastgeber vom Vorjahr unter dem neuen Jahr.
+
+Bis zum 1. Dezember zeigt die Seite eine Vorschau („Bald öffnen sich wieder die Türen“) mit Link zum Anmelden, sobald der erste Abend vergeben ist, stattdessen den ersten Gastgeber.
+
 ## Lokal ansehen
 
 `index.html` einfach im Browser öffnen (Doppelklick). Ein Server ist nicht nötig.
 
-Zum Testen eines bestimmten Tages kann man vorübergehend in `index.html` die Zeile `const now = new Date();` durch z. B. `const now = new Date(2026, 11, 5);` ersetzen (Monat 11 = Dezember). Danach wieder zurückändern.
+Zum Testen eines bestimmten Tages kann man vorübergehend in `index.html` die Zeile `const now = new Date();` durch z. B. `const now = new Date(2027, 11, 5);` ersetzen (Monat 11 = Dezember). Danach wieder zurückändern.
 
 ## Veröffentlichen mit GitHub Pages
 
