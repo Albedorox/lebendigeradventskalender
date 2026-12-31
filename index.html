@@ -16,7 +16,7 @@
     <meta property="og:locale" content="de_DE">
     <meta property="og:site_name" content="Ev. Kirchengemeinde Seeregion Friedrichshafen">
     <meta property="og:url" content="https://adventskalender.ev-fn.de/">
-    <meta property="og:title" content="Lebendiger Adventskalender 2026">
+    <meta property="og:title" content="Lebendiger Adventskalender 2027">
     <meta property="og:description" content="Jeden Abend vom 1. bis 23. Dezember um 18 Uhr öffnet sich eine andere Tür in unserer Gemeinde. Bring deine Tasse mit!">
     <meta property="og:image" content="https://adventskalender.ev-fn.de/og-image.jpg">
     <meta property="og:image:type" content="image/jpeg">
@@ -799,7 +799,7 @@
         <footer>
             <div>
                 <div>© 2026 Evangelische Kirchengemeinde Seeregion Friedrichshafen</div>
-                <div class="version">Version 1.12.0 · Stand 29.11.2026</div>
+                <div class="version">Version 1.13.0 · Stand 29.12.2026</div>
             </div>
             <nav aria-label="Rechtliches">
                 <a href="https://www.evkirche-seeregion-fn.de/meta/impressum" target="_blank" rel="noopener">Impressum</a>
@@ -844,7 +844,7 @@
         ];
 
         const CONTACT_EMAIL = "Sylvia.Noelke@elkw.de";
-        const EVENT_YEAR = 2026;
+        const EVENT_YEAR = 2027;
 
         // Link zur als CSV veröffentlichten Google-Tabelle (Datei → Freigeben →
         // Im Web veröffentlichen → CSV). Leer lassen, um nur calendarData zu nutzen.
@@ -871,7 +871,7 @@
         }
 
         function requestLink(day) {
-            const subject = encodeURIComponent(`Anmeldung Adventskalender ${day}. Dezember`);
+            const subject = encodeURIComponent(`Anmeldung Adventskalender ${day}. Dezember ${EVENT_YEAR}`);
             return `mailto:${CONTACT_EMAIL}?subject=${subject}`;
         }
 
@@ -1316,6 +1316,13 @@
                     <div class="wx" data-wx="${t.day}"></div>
                     ${locationActionsHtml(t)}
                     ${eveningActionsHtml(t, isAdventDay)}`;
+            } else if (!isAdventDay) {
+                // Vor dem Advent, und der erste Abend ist noch frei: Vorschau auf das neue Jahr
+                hero.innerHTML = `
+                    <p class="hero-when">Advent ${EVENT_YEAR} · ab ${dateLabel(1, true)}</p>
+                    <h1>Bald öffnen sich wieder die Türen</h1>
+                    <p class="hero-note">Vom 1. bis 23. Dezember ${EVENT_YEAR} öffnet sich jeden Abend um 18 Uhr eine andere Tür in unserer Gemeinde. Wir suchen noch Gastgeberinnen und Gastgeber. Magst du einen Abend übernehmen?</p>
+                    <div class="hero-actions"><a class="btn" href="${requestLink(currentDay)}">Den ersten Abend übernehmen</a></div>`;
             } else {
                 const when = isAdventDay
                     ? "Heute Abend · 18:00 Uhr"
